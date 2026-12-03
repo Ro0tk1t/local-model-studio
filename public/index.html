@@ -1,0 +1,219 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#111412">
+  <meta name="description" content="通过 OpenAI 兼容服务进行文本、图像、音频和视频交互的本地多模态模型工作台。">
+  <title>Local Studio · 本地多模态模型工作台</title>
+  <link rel="stylesheet" href="/styles.css?v=16">
+  <script src="/app.js?v=16" defer></script>
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true"><span></span><span></span><span></span></div>
+        <div><strong>LOCAL STUDIO</strong><small>你的模型，你的空间</small></div>
+      </div>
+
+      <button class="new-chat" id="newChat"><span data-icon="plus"></span>新建对话<span class="shortcut">⌘ K</span></button>
+
+      <section class="session-section" aria-label="会话记录">
+        <div class="section-label">最近会话 <span id="sessionCount">0</span></div>
+        <div class="session-search"><input id="sessionSearch" type="search" placeholder="搜索会话" aria-label="搜索会话"></div>
+        <div class="session-list" id="sessionList" data-session-list></div>
+      </section>
+
+      <nav class="side-nav" aria-label="工作区导航">
+        <button class="nav-item active" data-view="chat"><span data-icon="chat"></span>多模态对话<span class="nav-dot"></span></button>
+        <button class="nav-item" data-view="media"><span data-icon="spark"></span>媒体工作台</button>
+      </nav>
+
+      <div class="sidebar-section">
+        <div class="section-label">本地优先</div>
+        <div class="privacy-card">
+          <div class="privacy-icon" data-icon="shield"></div>
+          <strong id="privacyTitle">数据留在你的设备</strong>
+          <p id="privacyBody">请求通过本机代理直达模型服务，不经过第三方云端。</p>
+        </div>
+      </div>
+
+      <div class="sidebar-bottom">
+        <button class="connection-card" id="connectionCard" aria-label="打开模型连接设置">
+          <span class="status-light" id="sideStatus"></span>
+          <span><strong id="sideStatusText">检查本地服务</strong><small id="sideEndpoint">127.0.0.1:11434</small></span>
+          <span data-icon="settings"></span>
+        </button>
+        <div class="sidebar-version" id="sidebarVersion">LOCAL-FIRST · OPENAI COMPATIBLE</div>
+      </div>
+    </aside>
+
+    <main class="main-area">
+      <header class="topbar">
+        <div class="page-heading">
+          <div class="eyebrow" id="viewEyebrow">MULTIMODAL CHAT</div>
+          <h1 id="viewTitle">多模态对话</h1>
+        </div>
+        <div class="top-actions">
+          <button class="icon-button mobile-control" id="newChatTop" title="新建对话" aria-label="新建对话"><span data-icon="plus"></span></button>
+          <button class="icon-button mobile-control" id="sessionsButton" title="会话记录" aria-label="会话记录"><span data-icon="layers"></span></button>
+          <button class="model-chip" id="modelChip" title="配置模型"><span class="status-light" id="topStatus"></span><span id="modelLabel">选择模型</span><span data-icon="chevron"></span></button>
+          <button class="icon-button" id="settingsButton" title="连接设置" aria-label="连接设置"><span data-icon="settings"></span></button>
+        </div>
+      </header>
+
+      <section class="view active" id="chatView" aria-label="多模态对话">
+        <div class="chat-scroll" id="chatScroll">
+          <div class="welcome" id="welcome">
+            <div class="hero-orbit" aria-hidden="true"><div class="orbit-ring"></div><div class="orbit-core"><span data-icon="spark"></span></div><i class="orbit-dot one"></i><i class="orbit-dot two"></i><i class="orbit-dot three"></i></div>
+            <div class="welcome-copy">
+              <div class="welcome-kicker"><span></span>LOCAL INTELLIGENCE, UNLIMITED INPUT</div>
+              <h2>让模型看见、听见，<br><em>也读懂你的世界。</em></h2>
+              <p>在同一个私密空间里，与本地大模型交流文字、图像、音频和视频。</p>
+            </div>
+            <div class="suggestion-grid">
+              <button class="suggestion" data-prompt="请仔细观察这张图片，描述其中的关键细节、文字和空间关系。"><span class="suggestion-icon blue" data-icon="image"></span><span><strong>读懂一张图片</strong><small>细节识别 · 文字提取 · 视觉问答</small></span><span data-icon="arrow"></span></button>
+              <button class="suggestion" data-prompt="请转写这段音频，保留说话人变化，并整理成清晰的要点。"><span class="suggestion-icon coral" data-icon="audio"></span><span><strong>听懂一段录音</strong><small>语音转写 · 内容摘要 · 待办提取</small></span><span data-icon="arrow"></span></button>
+              <button class="suggestion" data-prompt="请分析这段视频中的主要事件、时间线和重要画面。"><span class="suggestion-icon violet" data-icon="video"></span><span><strong>理解一段视频</strong><small>场景分析 · 事件时间线 · 内容摘要</small></span><span data-icon="arrow"></span></button>
+              <button class="suggestion" data-prompt="作为我的本地编程助手，请帮我梳理一个清晰、可实现的方案。"><span class="suggestion-icon green" data-icon="code"></span><span><strong>开始一次创作</strong><small>写作 · 编程 · 分析 · 灵感碰撞</small></span><span data-icon="arrow"></span></button>
+            </div>
+            <div class="capability-note"><span data-icon="info"></span><span id="modeNoteText">多模态能力由所选模型决定；不支持的类型会在模型端明确报错。</span></div>
+          </div>
+          <div class="messages" id="messages" aria-live="polite"></div>
+        </div>
+
+        <div class="composer-wrap">
+          <div class="composer" id="composer">
+            <div class="attachment-list" id="attachmentList" hidden></div>
+            <div class="recording-bar" id="recordingBar" hidden><span class="record-pulse"></span><strong>正在录音</strong><span id="recordingTime">00:00</span><button id="cancelRecording">取消</button></div>
+            <textarea id="prompt" rows="1" placeholder="给本地模型发送消息，或添加图像、音频、视频…" aria-label="消息内容"></textarea>
+            <div class="composer-toolbar">
+              <div class="composer-tools">
+                <button class="tool-button" id="attachButton" title="添加图像、音频或视频"><span data-icon="paperclip"></span><span class="tool-label">添加附件</span></button>
+                <button class="tool-button" id="recordButton" title="录制音频"><span data-icon="mic"></span><span class="tool-label">录音</span></button>
+                <select class="effort-select" id="effortSelect" aria-label="思考强度" title="思考强度">
+                  <option value="off">思考 关</option>
+                  <option value="low">思考 低</option>
+                  <option value="medium">思考 中</option>
+                  <option value="high">思考 高</option>
+                </select>
+                <button class="tool-button" id="mcpButton" title="MCP 工具"><span data-icon="cpu"></span><span class="tool-label">MCP 工具</span></button>
+                <input id="fileInput" type="file" accept="image/*,audio/*,video/*" multiple hidden>
+              </div>
+              <div class="send-area"><span class="enter-hint">Enter 发送 · Shift + Enter 换行</span><button class="send-button" id="sendButton" aria-label="发送消息"><span data-icon="arrowUp"></span></button><button class="stop-button" id="stopButton" aria-label="停止生成" hidden><span data-icon="stop"></span></button></div>
+            </div>
+          </div>
+          <div class="composer-caption" id="connectionCaption"><span data-icon="lock"></span><span id="connectionCaptionText">仅连接你配置的本地服务</span><span>·</span><span>单次附件上限 20 MB</span></div>
+        </div>
+      </section>
+
+      <section class="view media-view" id="mediaView" aria-label="媒体工作台">
+        <div class="media-scroll">
+          <div class="media-intro"><div><span class="mini-kicker">CREATE WITH LOCAL MODELS</span><h2>从一句想法，到一份作品。</h2><p>调用模型服务的生成接口，在同一页面完成图像、语音和视频创作。</p></div><div class="media-intro-badge"><span data-icon="cpu"></span><span id="mediaRouting">全部通过<br><strong>本机代理</strong></span></div></div>
+
+          <div class="media-tabs" role="tablist" aria-label="媒体类型">
+            <button class="media-tab active" data-media="image" role="tab"><span data-icon="image"></span>图像生成</button>
+            <button class="media-tab" data-media="audio" role="tab"><span data-icon="audio"></span>音频工具</button>
+            <button class="media-tab" data-media="video" role="tab"><span data-icon="video"></span>视频生成</button>
+          </div>
+
+          <div class="media-panel active" id="imagePanel" role="tabpanel">
+            <div class="media-grid">
+              <form class="media-form" id="imageForm">
+                <div class="panel-heading"><span class="panel-number">01</span><div><h3>描述你想看见的画面</h3><p>支持中英文提示词，具体的光线、构图和风格通常效果更好。</p></div></div>
+                <label>提示词<textarea id="imagePrompt" rows="5" required placeholder="例如：清晨的旧城街道，薄雾，暖色橱灯，电影感，35mm 胶片质感"></textarea></label>
+                <div class="field-row"><label>模型<input id="imageModel" list="modelOptions" placeholder="图像模型名称"></label><label>画面尺寸<select id="imageSize"><option value="1024x1024">1024 × 1024</option><option value="1024x1792">1024 × 1792</option><option value="1792x1024">1792 × 1024</option></select></label></div>
+                <button class="primary-button" type="submit"><span data-icon="spark"></span>生成图像</button>
+                <div class="form-note"><span data-icon="info"></span>使用 OpenAI 兼容的 <code>/images/generations</code> 接口。</div>
+              </form>
+              <div class="media-result" id="imageResult"><div class="empty-result"><div class="empty-result-icon" data-icon="image"></div><h3>等待你的第一幅作品</h3><p>生成结果会显示在这里，并可下载到本地。</p></div></div>
+            </div>
+          </div>
+
+          <div class="media-panel" id="audioPanel" role="tabpanel" hidden>
+            <div class="media-grid">
+              <form class="media-form" id="speechForm">
+                <div class="panel-heading"><span class="panel-number">02</span><div><h3>把文字变成声音</h3><p>调用本地语音合成模型，生成可播放、可下载的音频。</p></div></div>
+                <label>朗读内容<textarea id="speechText" rows="4" required placeholder="输入需要朗读的文字…"></textarea></label>
+                <div class="field-row"><label>语音模型<input id="speechModel" list="modelOptions" placeholder="TTS 模型名称"></label><label>声音<select id="voice"><option value="alloy">Alloy</option><option value="echo">Echo</option><option value="fable">Fable</option><option value="onyx">Onyx</option><option value="nova">Nova</option><option value="shimmer">Shimmer</option></select></label></div>
+                <label class="range-label">语速 <output id="speedOutput">1.0×</output><input id="speed" type="range" min="0.5" max="2" step="0.1" value="1"></label>
+                <button class="primary-button" type="submit"><span data-icon="audio"></span>合成语音</button>
+                <div class="form-note"><span data-icon="info"></span>使用 OpenAI 兼容的 <code>/audio/speech</code> 接口。</div>
+              </form>
+              <div class="media-result" id="speechResult"><div class="empty-result"><div class="empty-result-icon" data-icon="audio"></div><h3>声音将在这里响起</h3><p>生成后可试听，并以 MP3 文件保存。</p></div></div>
+            </div>
+            <form class="transcribe-card" id="transcribeForm">
+              <div class="transcribe-copy"><span class="panel-number">03</span><div><h3>音频转文字</h3><p>支持 WAV、MP3、M4A、OGG、WEBM 等常见格式。</p><label class="transcribe-model">转写模型<input id="transcribeModel" list="modelOptions" placeholder="默认使用对话模型"></label></div></div>
+              <label class="file-drop" id="transcribeDrop"><input id="transcribeFile" type="file" accept="audio/*" required><span data-icon="upload"></span><strong id="transcribeFileName">选择或拖入一个音频文件</strong><small>文件仅发送至你配置的模型服务</small></label>
+              <button class="secondary-button" type="submit"><span data-icon="text"></span>开始转写</button>
+            </form>
+            <div class="transcript-result" id="transcriptResult" hidden></div>
+          </div>
+
+          <div class="media-panel" id="videoPanel" role="tabpanel" hidden>
+            <div class="media-grid">
+              <form class="media-form" id="videoForm">
+                <div class="panel-heading"><span class="panel-number">04</span><div><h3>让画面开始流动</h3><p>描述主体、动作、镜头和氛围，生成一段视频。</p></div></div>
+                <label>视频描述<textarea id="videoPrompt" rows="5" required placeholder="例如：镜头缓慢推进，一只机械蜂鸟掠过雨后的玻璃温室，翅膀带有细小金光，浅景深，电影质感"></textarea></label>
+                <div class="field-row"><label>视频模型<input id="videoModel" list="modelOptions" placeholder="视频模型名称"></label><label>生成服务<select id="videoMode"><option value="async">异步任务（返回 JSON）</option><option value="binary">直接返回视频文件</option></select></label></div>
+                <button class="primary-button" type="submit"><span data-icon="video"></span>生成视频</button>
+                <div class="form-note"><span data-icon="info"></span>使用 <code>/videos</code> 接口；不同本地服务的请求与返回格式可能不同。</div>
+              </form>
+              <div class="media-result" id="videoResult"><div class="empty-result"><div class="empty-result-icon" data-icon="video"></div><h3>你的镜头即将开始</h3><p>视频生成通常耗时更长，请保持页面打开。</p></div></div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <datalist id="modelOptions"></datalist>
+
+  <dialog class="settings-dialog" id="settingsDialog">
+    <form id="settingsForm">
+      <div class="dialog-header"><div><span class="mini-kicker">MODEL CONNECTION</span><h2 id="settingsTitle">连接本地模型</h2></div><button class="icon-button" type="button" id="closeSettings" aria-label="关闭"><span data-icon="close"></span></button></div>
+      <p class="dialog-description" id="connectionDescription">支持 Ollama、LM Studio、llama.cpp 及其他 OpenAI 兼容服务。默认使用 Ollama 的 OpenAI 兼容端口。</p>
+      <label><span id="endpointLabelText">服务地址</span><div class="input-with-icon"><span data-icon="server"></span><input id="endpointInput" type="url" value="http://127.0.0.1:11434/v1" required placeholder="http://127.0.0.1:11434/v1"></div><small id="endpointHint">填写 API 根地址，通常以 <code>/v1</code> 结尾。</small></label>
+      <label>API Key <span class="optional">可选</span><div class="input-with-icon"><span data-icon="key"></span><input id="apiKeyInput" type="password" autocomplete="off" placeholder="仅保存在当前浏览器会话"></div><small id="apiKeyHint">为保护凭据，关闭页面后需要重新输入。</small></label>
+      <label>默认对话模型<div class="model-input-row"><input id="modelInput" list="modelOptions" placeholder="例如：qwen3-vl:latest"><button class="secondary-button compact" type="button" id="loadModels"><span data-icon="refresh"></span>获取模型</button></div></label>
+      <div class="model-list" id="modelList" hidden></div>
+      <label>显示名称 <span class="optional">可选</span><input id="modelAliasInput" maxlength="40" placeholder="例如：LFM3 Omni"><small>仅影响界面显示，不会修改发送给模型服务的真实 ID。</small></label>
+      <div class="dialog-footer"><span class="dialog-status"><span class="status-light" id="dialogStatus"></span><span id="dialogStatusText">尚未测试连接</span></span><button class="primary-button" type="submit">保存并连接<span data-icon="arrow"></span></button></div>
+    </form>
+  </dialog>
+
+  <dialog class="settings-dialog" id="mcpDialog">
+    <form id="mcpForm">
+      <div class="dialog-header"><div><span class="mini-kicker">MCP TOOLS</span><h2>MCP 工具管理</h2></div><button class="icon-button" type="button" id="closeMcp" aria-label="关闭"><span data-icon="close"></span></button></div>
+      <p class="dialog-description">本地模式会加载 mcp.json 中的本地服务器；远程服务器由浏览器直连，响应需允许跨域（Access-Control-Allow-Origin）。无状态服务以简单请求直发、无需 OPTIONS 预检；带会话或认证头时才需要服务支持 CORS 预检。</p>
+      <label class="mcp-toggle"><input type="checkbox" id="mcpEnable"><span>在对话中启用 MCP 工具（需要模型支持工具调用）</span></label>
+      <div class="section-label" id="localMcpSection" hidden>本地服务器 · mcp.json · 本机代理</div>
+      <div class="mcp-server-list" id="localMcpList" hidden></div>
+      <div class="section-label">远程服务器 · 浏览器直连</div>
+      <div class="mcp-server-list" id="remoteMcpList"></div>
+      <div class="section-label">可用工具</div>
+      <div class="mcp-tool-list" id="mcpToolList"></div>
+      <div class="mcp-add-form">
+        <div class="field-row"><label>名称<input id="mcpName" maxlength="40" placeholder="例如 search-server"></label><label>地址<input id="mcpUrl" type="url" placeholder="https://example.com/mcp"></label></div>
+        <label>请求头 <span class="optional">可选</span><input id="mcpHeaders" placeholder='{"Authorization": "Bearer ..."}'><small>JSON 对象；仅保存在当前浏览器，随请求直发所填服务。</small></label>
+        <div class="mcp-form-actions">
+          <button class="secondary-button" type="button" id="addMcpServer"><span data-icon="plus"></span><span id="mcpAddLabel">添加远程服务器</span></button>
+          <button class="secondary-button" type="button" id="cancelMcpEdit" hidden>取消编辑</button>
+        </div>
+      </div>
+      <div class="dialog-footer"><span class="dialog-status"><span class="status-light" id="mcpDialogStatus"></span><span id="mcpDialogStatusText">尚未刷新</span></span><button class="secondary-button" type="button" id="refreshMcp"><span data-icon="refresh"></span>刷新连接</button></div>
+    </form>
+  </dialog>
+
+  <dialog class="session-dialog" id="sessionsDialog">
+    <div class="dialog-header"><div><span class="mini-kicker">CONVERSATIONS</span><h2>会话记录</h2></div><button class="icon-button" type="button" id="closeSessions" aria-label="关闭"><span data-icon="close"></span></button></div>
+    <p class="dialog-description">会话和附件保存在当前浏览器中。切换会话不会丢失正在输入的草稿。</p>
+    <button class="primary-button session-new-button" id="newChatDialog" type="button"><span data-icon="plus"></span>新建对话</button>
+    <div class="session-search"><input id="dialogSessionSearch" type="search" placeholder="搜索会话" aria-label="搜索会话"></div>
+    <div class="session-list dialog-session-list" data-session-list></div>
+  </dialog>
+
+  <div class="toast-region" id="toastRegion" aria-live="polite"></div>
+</body>
+</html>

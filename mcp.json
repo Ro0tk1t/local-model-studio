@@ -1,0 +1,16 @@
+{
+  "servers": {
+    "demo": {
+      "transport": "stdio",
+      "command": "node",
+      "args": ["examples/mcp-demo-server.mjs"],
+      "description": "内置演示：echo 回显与 now 当前时间"
+    },
+    "remote-example": {
+      "transport": "http",
+      "url": "https://example.com/mcp",
+      "headers": {},
+      "disabled": true
+    }
+  }
+}
